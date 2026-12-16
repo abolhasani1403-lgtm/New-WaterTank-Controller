@@ -1,7 +1,7 @@
 #ifndef RECEIVER_CONFIG_H
 #define RECEIVER_CONFIG_H
 
-#define FW_VERSION "V1.0"
+#define FW_VERSION "V1.1"
 #define PROTO_VERSION 1
 
 // Pinout (Arduino Uno)

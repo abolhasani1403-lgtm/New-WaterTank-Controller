@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RectF;
 import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.View;
@@ -20,16 +19,17 @@ public class TankCanvasView extends View {
     private int tankState = Constants.TANK_MID;
     private boolean swLowActive = true;
     private boolean swHighActive = false;
-    private boolean pumpOn = false;
 
     private final Paint tankBodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tankStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ribPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint waterPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint waterMidPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint shinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dotStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public TankCanvasView(Context context) {
         super(context);
@@ -43,25 +43,28 @@ public class TankCanvasView extends View {
 
     private void init() {
         tankBodyPaint.setStyle(Paint.Style.FILL);
-        tankBodyPaint.setColor(Color.parseColor("#F5F7FA"));
-
         tankStrokePaint.setStyle(Paint.Style.STROKE);
-        tankStrokePaint.setStrokeWidth(5f);
-        tankStrokePaint.setColor(Color.parseColor("#546E7A"));
+        tankStrokePaint.setStrokeWidth(4f);
+        tankStrokePaint.setColor(Color.parseColor("#64748B"));
 
         ribPaint.setStyle(Paint.Style.STROKE);
-        ribPaint.setStrokeWidth(3f);
-        ribPaint.setColor(Color.parseColor("#CFD8DC"));
+        ribPaint.setStrokeWidth(2.5f);
+        ribPaint.setColor(Color.parseColor("#33FFFFFF"));
 
         waterPaint.setStyle(Paint.Style.FILL);
         waterMidPaint.setStyle(Paint.Style.FILL);
-        waterMidPaint.setColor(Color.parseColor("#440288D1"));
+
+        shinePaint.setStyle(Paint.Style.FILL);
 
         markerPaint.setStyle(Paint.Style.STROKE);
-        markerPaint.setStrokeWidth(3f);
+        markerPaint.setStrokeWidth(2.5f);
 
-        textPaint.setColor(Color.parseColor("#37474F"));
-        textPaint.setTextSize(28f);
+        dotStrokePaint.setStyle(Paint.Style.STROKE);
+        dotStrokePaint.setStrokeWidth(2.5f);
+        dotStrokePaint.setColor(Color.parseColor("#0B1320"));
+
+        textPaint.setColor(Color.parseColor("#CBD5E1"));
+        textPaint.setTextSize(22f);
     }
 
     public void setDimensions(float heightCm, float topClearance, float spacing) {
@@ -71,11 +74,10 @@ public class TankCanvasView extends View {
         invalidate();
     }
 
-    public void setLiveState(int state, boolean swL, boolean swH, boolean pump) {
+    public void setLiveState(int state, boolean swL, boolean swH) {
         this.tankState = state;
         this.swLowActive = swL;
         this.swHighActive = swH;
-        this.pumpOn = pump;
         invalidate();
     }
 
@@ -86,51 +88,54 @@ public class TankCanvasView extends View {
         float h = getHeight();
         if (w <= 0 || h <= 0) return;
 
-        float padLeft = 24f;
-        float padRight = 130f; // Room for height labels
-        float padTop = 30f;
-        float padBot = 24f;
+        float padTop = 16f;
+        float padBot = 16f;
+        float maxTankH = h - padTop - padBot;
 
-        float tankW = w - padLeft - padRight;
-        float tankLeft = padLeft;
-        float tankRight = padLeft + tankW;
+        // Maintain true vertical ribbed polyethylene tank aspect ratio (~0.75 width/height)
+        float tankW = Math.min(w - 68f, maxTankH * 0.72f);
+        float tankLeft = 10f;
+        float tankRight = tankLeft + tankW;
 
-        float lidH = 26f;
-        float lidW = tankW * 0.30f;
+        float lidH = maxTankH * 0.085f;
+        float lidW = tankW * 0.34f;
         float lidLeft = tankLeft + (tankW - lidW) / 2f;
 
-        float shoulderH = 44f;
+        float shoulderH = maxTankH * 0.14f;
         float bodyTop = padTop + lidH + shoulderH;
         float bodyBot = h - padBot;
         float bodyH = bodyBot - bodyTop;
 
-        // Build tank silhouette path (ribbed vertical polyethylene tank with lugs & conical shoulder)
+        // Tank silhouette (vertical ribbed tank with lugs, conical shoulder & lid)
         Path tankPath = new Path();
         tankPath.moveTo(lidLeft, padTop + lidH);
-        tankPath.lineTo(lidLeft, padTop + 6);
-        tankPath.lineTo(lidLeft + lidW, padTop + 6);
+        tankPath.lineTo(lidLeft, padTop + 4f);
+        tankPath.lineTo(lidLeft + lidW, padTop + 4f);
         tankPath.lineTo(lidLeft + lidW, padTop + lidH);
         // Right shoulder + lug
-        tankPath.lineTo(tankRight - tankW * 0.14f, bodyTop - shoulderH * 0.55f);
-        tankPath.lineTo(tankRight - tankW * 0.14f, padTop + lidH + 4);
-        tankPath.lineTo(tankRight - 6, padTop + lidH + 4);
+        tankPath.lineTo(tankRight - tankW * 0.16f, bodyTop - shoulderH * 0.55f);
+        tankPath.lineTo(tankRight - tankW * 0.16f, padTop + lidH + 3f);
+        tankPath.lineTo(tankRight - 5f, padTop + lidH + 3f);
         tankPath.lineTo(tankRight, bodyTop);
         // Right body wall down
-        tankPath.lineTo(tankRight, bodyBot - 16);
-        tankPath.quadTo(tankRight, bodyBot, tankRight - 18, bodyBot);
-        tankPath.lineTo(tankLeft + 18, bodyBot);
-        tankPath.quadTo(tankLeft, bodyBot, tankLeft, bodyBot - 16);
+        tankPath.lineTo(tankRight, bodyBot - 14f);
+        tankPath.quadTo(tankRight, bodyBot, tankRight - 14f, bodyBot);
+        tankPath.lineTo(tankLeft + 14f, bodyBot);
+        tankPath.quadTo(tankLeft, bodyBot, tankLeft, bodyBot - 14f);
         // Left body wall up + lug
         tankPath.lineTo(tankLeft, bodyTop);
-        tankPath.lineTo(tankLeft + 6, padTop + lidH + 4);
-        tankPath.lineTo(tankLeft + tankW * 0.14f, padTop + lidH + 4);
-        tankPath.lineTo(tankLeft + tankW * 0.14f, bodyTop - shoulderH * 0.55f);
+        tankPath.lineTo(tankLeft + 5f, padTop + lidH + 3f);
+        tankPath.lineTo(tankLeft + tankW * 0.16f, padTop + lidH + 3f);
+        tankPath.lineTo(tankLeft + tankW * 0.16f, bodyTop - shoulderH * 0.55f);
         tankPath.close();
 
-        // Draw tank background
+        // Subtle metallic/polyethylene dark-light body gradient
+        tankBodyPaint.setShader(new LinearGradient(tankLeft, 0, tankRight, 0,
+                new int[]{Color.parseColor("#1B283A"), Color.parseColor("#2A3D57"), Color.parseColor("#162232")},
+                new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawPath(tankPath, tankBodyPaint);
 
-        // Compute float heights inside total tank height (mapped to bodyTop..bodyBot + shoulder)
+        // Compute float switch positions
         float fullTop = padTop + lidH;
         float totalVisualH = bodyBot - fullTop;
         float highCm = tankHeightCm - topClearanceCm;
@@ -139,55 +144,60 @@ public class TankCanvasView extends View {
         float yHigh = bodyBot - (highCm / tankHeightCm) * totalVisualH;
         float yLow  = bodyBot - (lowCm / tankHeightCm) * totalVisualH;
 
-        // Clip water inside tank silhouette
         canvas.save();
         canvas.clipPath(tankPath);
 
         if (tankState == Constants.TANK_HIGH) {
             waterPaint.setShader(new LinearGradient(0, yHigh, 0, bodyBot,
-                    Color.parseColor("#29B6F6"), Color.parseColor("#0277BD"), Shader.TileMode.CLAMP));
+                    Color.parseColor("#00D1FF"), Color.parseColor("#0369A1"), Shader.TileMode.CLAMP));
             canvas.drawRect(tankLeft, yHigh, tankRight, bodyBot, waterPaint);
         } else if (tankState == Constants.TANK_MID) {
-            // Solid guaranteed water up to LOW switch
             waterPaint.setShader(new LinearGradient(0, yLow, 0, bodyBot,
-                    Color.parseColor("#29B6F6"), Color.parseColor("#0277BD"), Shader.TileMode.CLAMP));
+                    Color.parseColor("#00D1FF"), Color.parseColor("#0369A1"), Shader.TileMode.CLAMP));
             canvas.drawRect(tankLeft, yLow, tankRight, bodyBot, waterPaint);
-            // Mid zone band between LOW and HIGH
+            waterMidPaint.setShader(new LinearGradient(0, yHigh, 0, yLow,
+                    Color.parseColor("#2200D1FF"), Color.parseColor("#6600D1FF"), Shader.TileMode.CLAMP));
             canvas.drawRect(tankLeft, yHigh, tankRight, yLow, waterMidPaint);
         } else if (tankState == Constants.TANK_LOW) {
-            float yLowFill = bodyBot - Math.max(12f, (bodyBot - yLow) * 0.4f);
+            float yLowFill = bodyBot - Math.max(10f, (bodyBot - yLow) * 0.45f);
             waterPaint.setShader(new LinearGradient(0, yLowFill, 0, bodyBot,
-                    Color.parseColor("#FFA726"), Color.parseColor("#EF6C00"), Shader.TileMode.CLAMP));
+                    Color.parseColor("#F59E0B"), Color.parseColor("#B45309"), Shader.TileMode.CLAMP));
             canvas.drawRect(tankLeft, yLowFill, tankRight, bodyBot, waterPaint);
         }
 
-        // Draw horizontal ribs (7 ribs like the polyethylene tank)
+        // Horizontal ribs (7 molded polyethylene ribs)
         int ribs = 7;
         for (int i = 1; i <= ribs; i++) {
             float ry = bodyTop + (bodyH / (ribs + 1)) * i;
-            canvas.drawLine(tankLeft + 4, ry, tankRight - 4, ry, ribPaint);
+            canvas.drawLine(tankLeft + 2f, ry, tankRight - 2f, ry, ribPaint);
         }
+
+        // Glossy vertical reflection highlight
+        shinePaint.setShader(new LinearGradient(tankLeft + tankW * 0.14f, 0, tankLeft + tankW * 0.32f, 0,
+                Color.parseColor("#28FFFFFF"), Color.TRANSPARENT, Shader.TileMode.CLAMP));
+        canvas.drawRect(tankLeft + tankW * 0.14f, fullTop, tankLeft + tankW * 0.32f, bodyBot, shinePaint);
 
         canvas.restore();
 
-        // Tank outline
+        // Outer border
         canvas.drawPath(tankPath, tankStrokePaint);
 
-        // Draw HIGH switch marker
-        markerPaint.setColor(swHighActive ? Color.parseColor("#2E7D32") : Color.parseColor("#78909C"));
-        canvas.drawLine(tankLeft + 10, yHigh, tankRight + 14, yHigh, markerPaint);
-        dotPaint.setColor(swHighActive ? Color.parseColor("#2E7D32") : Color.parseColor("#B0BEC5"));
-        canvas.drawCircle(tankRight - 22, yHigh, 10f, dotPaint);
-        canvas.drawText(String.format("%.0f cm", highCm), tankRight + 18, yHigh + 10, textPaint);
+        // HIGH Float indicator
+        int hiCol = swHighActive ? Color.parseColor("#22C55E") : Color.parseColor("#64748B");
+        markerPaint.setColor(hiCol);
+        canvas.drawLine(tankLeft + 6f, yHigh, tankRight + 8f, yHigh, markerPaint);
+        dotPaint.setColor(hiCol);
+        canvas.drawCircle(tankRight - 14f, yHigh, 7f, dotPaint);
+        canvas.drawCircle(tankRight - 14f, yHigh, 7f, dotStrokePaint);
+        canvas.drawText(String.format("%.0f", highCm), tankRight + 12f, yHigh + 8f, textPaint);
 
-        // Draw LOW switch marker
-        markerPaint.setColor(swLowActive ? Color.parseColor("#0288D1") : Color.parseColor("#E65100"));
-        canvas.drawLine(tankLeft + 10, yLow, tankRight + 14, yLow, markerPaint);
-        dotPaint.setColor(swLowActive ? Color.parseColor("#0288D1") : Color.parseColor("#E65100"));
-        canvas.drawCircle(tankRight - 22, yLow, 10f, dotPaint);
-        canvas.drawText(String.format("%.0f cm", lowCm), tankRight + 18, yLow + 10, textPaint);
-
-        // Total height label at top
-        canvas.drawText(String.format("%.0f cm", tankHeightCm), tankRight + 18, fullTop + 14, textPaint);
+        // LOW Float indicator
+        int loCol = swLowActive ? Color.parseColor("#00D1FF") : Color.parseColor("#F59E0B");
+        markerPaint.setColor(loCol);
+        canvas.drawLine(tankLeft + 6f, yLow, tankRight + 8f, yLow, markerPaint);
+        dotPaint.setColor(loCol);
+        canvas.drawCircle(tankRight - 14f, yLow, 7f, dotPaint);
+        canvas.drawCircle(tankRight - 14f, yLow, 7f, dotStrokePaint);
+        canvas.drawText(String.format("%.0f", lowCm), tankRight + 12f, yLow + 8f, textPaint);
     }
 }

@@ -41,7 +41,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="نسخه V1.6"
+                android:text="نسخه V2.0"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -770,6 +770,15 @@
                             android:textSize="16sp"
                             android:textStyle="bold"
                             android:layout_marginBottom="10dp" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/swFlowEnabled"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:checked="true"
+                            android:text="فعال بودن محافظت فلومتر (خشک کار کردن)"
+                            android:textColor="@color/text_primary" />
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="حداقل دبی مجاز فلومتر (L/min)" android:textColor="@color/text_secondary" android:textSize="12sp" />
                         <EditText android:id="@+id/etFlowThreshold" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberDecimal" android:textColor="@color/text_primary" />

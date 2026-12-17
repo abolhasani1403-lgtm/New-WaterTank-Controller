@@ -35,8 +35,9 @@ struct __attribute__((packed)) TankToPumpPacket {
   uint16_t dryRunDelaySec;
   uint16_t dryRunRetryMin;
   uint8_t  cmdFlags;
+  uint8_t  flowEnabled;
   uint16_t ultrasonicMm;
-  uint8_t  reserved[15];
+  uint8_t  reserved[14];
 };
 
 struct __attribute__((packed)) PumpToTankPacket {

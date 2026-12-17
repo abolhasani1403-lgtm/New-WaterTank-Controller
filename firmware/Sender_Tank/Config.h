@@ -1,8 +1,8 @@
 #ifndef SENDER_CONFIG_H
 #define SENDER_CONFIG_H
 
-#define FW_VERSION "V1.6"
-#define PROTO_VERSION 1
+#define FW_VERSION    "V2.0"
+#define PROTO_VERSION 2
 
 // Pinout (Arduino Uno)
 #define PIN_REED_LOW    A2
@@ -24,8 +24,9 @@ const uint8_t NRF_PIPE_ADDR[6] = "WTNK1";
 #define NRF_MAX_MISSES      10    // ~5 seconds without ACK -> Comm Fault
 
 // Default Settings (Saved in EEPROM)
-#define EEPROM_MAGIC        0x5754  // "WT"
+#define EEPROM_MAGIC        0x5755  // Updated for V2.0 (includes flowEnabled)
 #define DEFAULT_MODE        0       // 0 = AUTO, 1 = MANUAL
+#define DEFAULT_FLOW_EN     1       // 1 = Flowmeter dry-run protection ENABLED, 0 = DISABLED
 #define DEFAULT_FLOW_TH_X10 15      // 1.5 L/min
 #define DEFAULT_DRY_DELAY   5       // 5 seconds
 #define DEFAULT_DRY_RETRY   30      // 30 minutes

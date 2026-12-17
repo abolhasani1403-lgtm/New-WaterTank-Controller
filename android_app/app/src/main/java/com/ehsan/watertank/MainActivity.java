@@ -54,7 +54,7 @@ public class MainActivity extends AppCompatActivity {
     private EditText etHeight, etDiameter, etTopClearance, etSpacing, tvTmp;
     private TextView tvTankCalcPreview;
     private EditText etFlowThreshold, etDryDelay, etDryRetry;
-    private SwitchMaterial swReedActiveLow;
+    private SwitchMaterial swReedActiveLow, swFlowEnabled;
 
     // BLE state
     private BluetoothAdapter btAdapter;
@@ -65,6 +65,7 @@ public class MainActivity extends AppCompatActivity {
     private long lastTelemetryMs = 0;
 
     private int currentMode = 0;
+    private boolean cfgFlowEnabled = Constants.DEF_FLOW_ENABLED;
     private float cfgFlowThLpm = Constants.DEF_FLOW_TH_LPM;
     private final StringBuilder rxBuffer = new StringBuilder();
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -153,6 +154,7 @@ public class MainActivity extends AppCompatActivity {
         etDryDelay = findViewById(R.id.etDryDelay);
         etDryRetry = findViewById(R.id.etDryRetry);
         swReedActiveLow = findViewById(R.id.swReedActiveLow);
+        swFlowEnabled = findViewById(R.id.swFlowEnabled);
     }
 
     private void setupNavigation() {
@@ -186,6 +188,8 @@ public class MainActivity extends AppCompatActivity {
         etSpacing.setText(String.valueOf(spc));
         tankCanvas.setDimensions(h, top, spc);
 
+        cfgFlowEnabled = sp.getBoolean(Constants.KEY_FLOW_ENABLED, Constants.DEF_FLOW_ENABLED);
+        swFlowEnabled.setChecked(cfgFlowEnabled);
         cfgFlowThLpm = sp.getFloat(Constants.KEY_FLOW_TH_LPM, Constants.DEF_FLOW_TH_LPM);
         int delay = sp.getInt(Constants.KEY_DRY_DELAY_SEC, Constants.DEF_DRY_DELAY_SEC);
         int retry = sp.getInt(Constants.KEY_DRY_RETRY_MIN, Constants.DEF_DRY_RETRY_MIN);
@@ -195,7 +199,7 @@ public class MainActivity extends AppCompatActivity {
         etDryDelay.setText(String.valueOf(delay));
         etDryRetry.setText(String.valueOf(retry));
         swReedActiveLow.setChecked(actLow);
-        tvFlowStatus.setText(String.format("آستانه: %.1f L/min", cfgFlowThLpm));
+        tvFlowStatus.setText(cfgFlowEnabled ? String.format("آستانه: %.1f L/min", cfgFlowThLpm) : "محافظت غیرفعال");
     }
 
     private void updateDimPreview() {
@@ -239,16 +243,19 @@ public class MainActivity extends AppCompatActivity {
             int fdy = Integer.parseInt(etDryDelay.getText().toString().trim());
             int frt = Integer.parseInt(etDryRetry.getText().toString().trim());
             int ral = swReedActiveLow.isChecked() ? 1 : 0;
+            int fen = swFlowEnabled.isChecked() ? 1 : 0;
+            cfgFlowEnabled = (fen == 1);
 
             cfgFlowThLpm = fthLpm;
             getSharedPreferences(Constants.PREFS_NAME, MODE_PRIVATE).edit()
                 .putFloat(Constants.KEY_FLOW_TH_LPM, fthLpm)
                 .putInt(Constants.KEY_DRY_DELAY_SEC, fdy)
                 .putInt(Constants.KEY_DRY_RETRY_MIN, frt)
+                .putBoolean(Constants.KEY_FLOW_ENABLED, fen == 1)
                 .putBoolean(Constants.KEY_REED_ACTIVE_LOW, ral == 1)
                 .apply();
 
-            tvFlowStatus.setText(String.format("آستانه: %.1f L/min", cfgFlowThLpm));
+            tvFlowStatus.setText(cfgFlowEnabled ? String.format("آستانه: %.1f L/min", cfgFlowThLpm) : "محافظت غیرفعال");
 
             int fthX10 = Math.round(fthLpm * 10f);
             String json = "{\"cmd\":\"CFG\",\"fth\":" + fthX10 + ",\"fdy\":" + fdy + ",\"frt\":" + frt + ",\"ral\":" + ral + "}";
@@ -479,9 +486,13 @@ public class MainActivity extends AppCompatActivity {
             tvPumpStatus.setTextColor(pmp == 1 ? Color.parseColor("#22C55E") : Color.parseColor("#F1F5F9"));
             tvPumpRuntime.setText("زمان کارکرد: " + rt + "s");
 
+            cfgFlowEnabled = o.optInt("fen", cfgFlowEnabled ? 1 : 0) == 1;
+            tvFlowStatus.setText(cfgFlowEnabled ? String.format("آستانه: %.1f L/min", cfgFlowThLpm) : "محافظت غیرفعال");
             float flowLpm = flw / 10.0f;
             tvFlowRate.setText(String.format("%.1f L/min", flowLpm));
-            if (pmp == 1 && flowLpm < cfgFlowThLpm) {
+            if (!cfgFlowEnabled) {
+                tvFlowRate.setTextColor(Color.parseColor("#94A3B8"));
+            } else if (pmp == 1 && flowLpm < cfgFlowThLpm) {
                 tvFlowRate.setTextColor(Color.parseColor("#F59E0B"));
             } else {
                 tvFlowRate.setTextColor(Color.parseColor("#00D1FF"));

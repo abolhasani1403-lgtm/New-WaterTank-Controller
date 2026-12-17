@@ -21,9 +21,9 @@ unsigned long cmdFlashUntilMs = 0;
 unsigned long lastLedUpdateMs = 0;
 bool ledBlinkState = false;
 
-int curState = 1;   // 0=LOW, 1=MID, 2=HIGH, 3=SENSOR_FAULT
-int curPump  = 0;   // 0=OFF, 1=ON
-int curFault = 0;   // bitmask
+int curState = 1;
+int curPump  = 0;
+int curFault = 0;
 
 const char OTA_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -89,19 +89,12 @@ void setupOtaRoutes() {
       HTTPUpload& upload = otaServer.upload();
       if (upload.status == UPLOAD_FILE_START) {
         setWsColor(WS_BRIGHTNESS, 0, WS_BRIGHTNESS);
-        if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
-          Update.printError(Serial);
-        }
+        if (!Update.begin(UPDATE_SIZE_UNKNOWN)) Update.printError(Serial);
       } else if (upload.status == UPLOAD_FILE_WRITE) {
-        if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
-          Update.printError(Serial);
-        }
+        if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) Update.printError(Serial);
       } else if (upload.status == UPLOAD_FILE_END) {
-        if (Update.end(true)) {
-          setWsColor(0, WS_BRIGHTNESS, 0);
-        } else {
-          setWsColor(WS_BRIGHTNESS, 0, 0);
-        }
+        if (Update.end(true)) setWsColor(0, WS_BRIGHTNESS, 0);
+        else setWsColor(WS_BRIGHTNESS, 0, 0);
       }
     }
   );
@@ -137,7 +130,6 @@ void stopOtaMode() {
 void updateStatusLed() {
   unsigned long now = millis();
 
-  // OTA mode active -> slow Magenta blink
   if (otaActive) {
     if (now - lastLedUpdateMs >= 350UL) {
       lastLedUpdateMs = now;
@@ -147,13 +139,11 @@ void updateStatusLed() {
     return;
   }
 
-  // Purple pulse when forwarding a BLE command
   if (now < cmdFlashUntilMs) {
     setWsColor(WS_BRIGHTNESS, 0, WS_BRIGHTNESS);
     return;
   }
 
-  // No telemetry from Sender_Tank for > 5 seconds
   if (lastTelemetryMs == 0 || (now - lastTelemetryMs > 5000UL)) {
     if (now - lastLedUpdateMs >= 500UL) {
       lastLedUpdateMs = now;
@@ -163,9 +153,8 @@ void updateStatusLed() {
     return;
   }
 
-  // Faults take priority
   if (curFault != 0) {
-    bool isDryRunOnly = (curFault == 4); // FAULT_DRY_RUN = 0x04
+    bool isDryRunOnly = (curFault == 4);
     unsigned long interval = isDryRunOnly ? 450UL : 200UL;
     if (now - lastLedUpdateMs >= interval) {
       lastLedUpdateMs = now;
@@ -179,7 +168,6 @@ void updateStatusLed() {
     return;
   }
 
-  // Pump ON -> Slow blinking Blue
   if (curPump == 1) {
     if (now - lastLedUpdateMs >= 600UL) {
       lastLedUpdateMs = now;
@@ -189,19 +177,13 @@ void updateStatusLed() {
     return;
   }
 
-  if (curState == 2) {
-    setWsColor(0, WS_BRIGHTNESS, 0);
-  } else if (curState == 1) {
-    setWsColor(0, WS_BRIGHTNESS / 2, WS_BRIGHTNESS / 2);
-  } else {
-    setWsColor(WS_BRIGHTNESS, WS_BRIGHTNESS / 2, 0);
-  }
+  if (curState == 2) setWsColor(0, WS_BRIGHTNESS, 0);
+  else if (curState == 1) setWsColor(0, WS_BRIGHTNESS / 2, WS_BRIGHTNESS / 2);
+  else setWsColor(WS_BRIGHTNESS, WS_BRIGHTNESS / 2, 0);
 }
 
 class ServerCallbacks : public BLEServerCallbacks {
-  void onConnect(BLEServer* s) override {
-    deviceConnected = true;
-  }
+  void onConnect(BLEServer* s) override { deviceConnected = true; }
   void onDisconnect(BLEServer* s) override {
     deviceConnected = false;
     s->getAdvertising()->start();
@@ -214,7 +196,6 @@ class RxCallbacks : public BLECharacteristicCallbacks {
     rx.trim();
     if (rx.length() == 0) return;
 
-    // Intercept OTA toggle command locally on ESP32 (do not forward to Uno)
     if (rx.indexOf("\"cmd\":\"OTA\"") >= 0 || rx.indexOf("\"cmd\": \"OTA\"") >= 0) {
       int val = parseJsonInt(rx, "\"val\"", 0);
       if (val == 1) startOtaMode();
@@ -223,7 +204,6 @@ class RxCallbacks : public BLECharacteristicCallbacks {
       return;
     }
 
-    // Forward normal commands to Sender_Tank
     Serial1.println(rx);
     cmdFlashUntilMs = millis() + 200UL;
   }
@@ -233,7 +213,6 @@ void setup() {
   pinMode(PIN_STATUS_LED, OUTPUT);
   digitalWrite(PIN_STATUS_LED, LOW);
 
-  // Keep Wi-Fi OFF by default to save power and avoid 2.4GHz interference
   WiFi.mode(WIFI_OFF);
   setupOtaRoutes();
 
@@ -267,9 +246,7 @@ void setup() {
 void loop() {
   if (otaActive) {
     otaServer.handleClient();
-    if (millis() - otaStartMs >= OTA_TIMEOUT_MS) {
-      stopOtaMode();
-    }
+    if (millis() - otaStartMs >= OTA_TIMEOUT_MS) stopOtaMode();
   }
 
   while (Serial1.available()) {

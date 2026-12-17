@@ -1,7 +1,7 @@
 #ifndef BRIDGE_CONFIG_H
 #define BRIDGE_CONFIG_H
 
-#define FW_VERSION "V1.6"
+#define FW_VERSION "V2.0"
 
 // ESP32-C3 Pinout
 #define PIN_UART_RX     4   // From Sender_Tank D3 (TX via divider)
@@ -20,8 +20,8 @@
 // On-Demand Web OTA Access Point (auto-off after 10 minutes)
 #define OTA_AP_SSID     "WaterTankCtrl-OTA"
 #define OTA_AP_PASS     "12345678"
-#define OTA_TIMEOUT_MS  600000UL  // 10 minutes
+#define OTA_TIMEOUT_MS  600000UL
 
-#define WS_BRIGHTNESS   40  // 0..255 gentle brightness
+#define WS_BRIGHTNESS   40
 
 #endif

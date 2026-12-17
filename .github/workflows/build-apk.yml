@@ -35,13 +35,13 @@ jobs:
 
       - name: Rename APK with version
         working-directory: android_app/app/build/outputs/apk/debug
-        run: cp app-debug.apk WaterTankController-V1.6.apk
+        run: cp app-debug.apk WaterTankController-V2.0.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WaterTankController-V1.6-APK
-          path: android_app/app/build/outputs/apk/debug/WaterTankController-V1.6.apk
+          name: WaterTankController-V2.0-APK
+          path: android_app/app/build/outputs/apk/debug/WaterTankController-V2.0.apk
 
   build-esp32-ota:
     runs-on: ubuntu-latest
@@ -52,7 +52,7 @@ jobs:
       - name: Install Arduino CLI
         uses: arduino/setup-arduino-cli@v2
 
-      - name: Install ESP32 Arduino Core
+      - name: Install ESP32 Arduino Core 3.0.7
         run: |
           arduino-cli config init --overwrite
           arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
@@ -62,11 +62,10 @@ jobs:
       - name: Compile Bridge_ESP32 for OTA (.bin)
         run: |
           arduino-cli compile --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs --export-binaries firmware/Bridge_ESP32
-          ls -la firmware/Bridge_ESP32/build/esp32.esp32.esp32c3/
-          cp firmware/Bridge_ESP32/build/esp32.esp32.esp32c3/Bridge_ESP32.ino.bin Bridge_ESP32-V1.6.bin
+          cp firmware/Bridge_ESP32/build/esp32.esp32.esp32c3/Bridge_ESP32.ino.bin Bridge_ESP32-V2.0.bin
 
       - name: Upload ESP32 OTA .bin artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Bridge_ESP32-V1.6-OTA-BIN
-          path: Bridge_ESP32-V1.6.bin
+          name: Bridge_ESP32-V2.0-OTA-BIN
+          path: Bridge_ESP32-V2.0.bin

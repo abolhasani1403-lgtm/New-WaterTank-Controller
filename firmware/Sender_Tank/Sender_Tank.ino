@@ -11,6 +11,7 @@ SoftwareSerial espSerial(PIN_UART_RX, PIN_UART_TX);
 struct StoredSettings {
   uint16_t magic;
   uint8_t  mode;
+  uint8_t  flowEnabled;
   uint16_t flowThresholdX10;
   uint16_t dryRunDelaySec;
   uint16_t dryRunRetryMin;
@@ -21,19 +22,16 @@ StoredSettings settings;
 TankToPumpPacket txPkt;
 PumpToTankPacket rxAck;
 
-// Reed switch debouncing
 bool rawLow = false, rawHigh = false;
 bool stableLow = false, stableHigh = false;
 unsigned long lastLowChange = 0, lastHighChange = 0;
 
-// Control state
 uint8_t currentTankState = TANK_MID;
 uint8_t autoPumpCmd = 0;
 uint8_t manualPumpCmd = 0;
 uint8_t pendingCmdFlags = 0;
 uint16_t tankFaults = FAULT_NONE;
 
-// Comm state
 uint8_t txSeq = 0;
 uint8_t nrfMissCount = 0;
 bool pumpAckValid = false;
@@ -41,8 +39,7 @@ unsigned long lastNrfPoll = 0;
 unsigned long lastUartReport = 0;
 bool stateChanged = true;
 
-// UART RX buffer
-char uartBuf[128];
+char uartBuf[140];
 uint8_t uartIdx = 0;
 
 void loadSettings() {
@@ -50,6 +47,7 @@ void loadSettings() {
   if (settings.magic != EEPROM_MAGIC) {
     settings.magic = EEPROM_MAGIC;
     settings.mode = DEFAULT_MODE;
+    settings.flowEnabled = DEFAULT_FLOW_EN;
     settings.flowThresholdX10 = DEFAULT_FLOW_TH_X10;
     settings.dryRunDelaySec = DEFAULT_DRY_DELAY;
     settings.dryRunRetryMin = DEFAULT_DRY_RETRY;
@@ -96,17 +94,15 @@ void updateControlLogic() {
   if (!stableLow && !stableHigh) {
     currentTankState = TANK_LOW;
     tankFaults &= ~FAULT_SENSOR_CONFLICT;
-    autoPumpCmd = 1; // Need water
+    autoPumpCmd = 1;
   } else if (stableLow && !stableHigh) {
     currentTankState = TANK_MID;
     tankFaults &= ~FAULT_SENSOR_CONFLICT;
-    // Hysteresis: keep autoPumpCmd as-is
   } else if (stableLow && stableHigh) {
     currentTankState = TANK_HIGH;
     tankFaults &= ~FAULT_SENSOR_CONFLICT;
-    autoPumpCmd = 0; // Tank full
+    autoPumpCmd = 0;
   } else {
-    // !stableLow && stableHigh -> Physically impossible
     currentTankState = TANK_SENSOR_FAULT;
     tankFaults |= FAULT_SENSOR_CONFLICT;
     autoPumpCmd = 0;
@@ -114,9 +110,7 @@ void updateControlLogic() {
   }
 
   uint8_t newCmd = (settings.mode == MODE_AUTO) ? autoPumpCmd : manualPumpCmd;
-  if (tankFaults & FAULT_SENSOR_CONFLICT) {
-    newCmd = 0;
-  }
+  if (tankFaults & FAULT_SENSOR_CONFLICT) newCmd = 0;
 
   if (currentTankState != prevState || newCmd != prevCmd) {
     stateChanged = true;
@@ -136,6 +130,7 @@ void sendNrfPoll() {
   txPkt.tankState = currentTankState;
   txPkt.reedFlags = (stableLow ? 0x01 : 0x00) | (stableHigh ? 0x02 : 0x00);
   txPkt.tankFaults = tankFaults;
+  txPkt.flowEnabled = settings.flowEnabled;
   txPkt.flowThresholdX10 = settings.flowThresholdX10;
   txPkt.dryRunDelaySec = settings.dryRunDelaySec;
   txPkt.dryRunRetryMin = settings.dryRunRetryMin;
@@ -187,6 +182,7 @@ void sendUartTelemetry() {
   espSerial.print(F(",\"flt\":"));    espSerial.print(combinedFaults);
   espSerial.print(F(",\"rt\":"));     espSerial.print(rt);
   espSerial.print(F(",\"rtr\":"));    espSerial.print(rtr);
+  espSerial.print(F(",\"fen\":"));    espSerial.print(settings.flowEnabled);
   espSerial.print(F(",\"fth\":"));    espSerial.print(settings.flowThresholdX10);
   espSerial.print(F(",\"fdy\":"));    espSerial.print(settings.dryRunDelaySec);
   espSerial.print(F(",\"frt\":"));    espSerial.print(settings.dryRunRetryMin);
@@ -228,6 +224,9 @@ void processUartCommand(const char* cmd) {
     pendingCmdFlags |= PCMD_FLAG_RESET_FAULT;
     changed = true;
   } else if (strstr(cmd, "\"cmd\":\"CFG\"") || strstr(cmd, "\"cmd\": \"CFG\"")) {
+    if (extractJsonInt(cmd, "\"fen\"", val)) {
+      settings.flowEnabled = (val == 0) ? 0 : 1;
+    }
     if (extractJsonInt(cmd, "\"fth\"", val) && val >= 0 && val <= 1000) {
       settings.flowThresholdX10 = (uint16_t)val;
     }

@@ -70,7 +70,7 @@ void updateStatusLed() {
     return;
   }
 
-  // Pump ON -> Slow breathing/blinking Blue
+  // Pump ON -> Slow blinking Blue
   if (curPump == 1) {
     if (now - lastLedUpdateMs >= 600UL) {
       lastLedUpdateMs = now;
@@ -149,25 +149,23 @@ void setup() {
 void loop() {
   while (Serial1.available()) {
     char c = (char)Serial1.read();
-    if (c == '
-') {
+    if (c == '\n') {
       uartLine.trim();
       if (uartLine.startsWith("{")) {
         lastTelemetryMs = millis();
-        curState = parseJsonInt(uartLine, ""st"", curState);
-        curPump  = parseJsonInt(uartLine, ""pmp"", curPump);
-        curFault = parseJsonInt(uartLine, ""flt"", curFault);
+        curState = parseJsonInt(uartLine, "\"st\"", curState);
+        curPump  = parseJsonInt(uartLine, "\"pmp\"", curPump);
+        curFault = parseJsonInt(uartLine, "\"flt\"", curFault);
 
         if (deviceConnected && pTxChar != nullptr) {
-          String payload = uartLine + "
-";
+          String payload = uartLine + "\n";
           pTxChar->setValue(payload.c_str());
           pTxChar->notify();
         }
         digitalWrite(PIN_STATUS_LED, deviceConnected ? HIGH : LOW);
       }
       uartLine = "";
-    } else if (c != '' && uartLine.length() < 220) {
+    } else if (c != '\r' && uartLine.length() < 220) {
       uartLine += c;
     }
   }

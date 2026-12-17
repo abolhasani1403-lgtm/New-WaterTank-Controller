@@ -1,7 +1,7 @@
 #ifndef BRIDGE_CONFIG_H
 #define BRIDGE_CONFIG_H
 
-#define FW_VERSION "V1.3"
+#define FW_VERSION "V1.4"
 
 // ESP32-C3 Pinout
 #define PIN_UART_RX     4   // From Sender_Tank D3 (TX via divider)

@@ -103,6 +103,8 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnSaveDims).setOnClickListener(v -> saveTankDimensions());
         findViewById(R.id.btnSendMcuCfg).setOnClickListener(v -> saveAndSendMcuConfig());
+        findViewById(R.id.btnOtaStart).setOnClickListener(v -> sendJsonCmd("{\"cmd\":\"OTA\",\"val\":1}"));
+        findViewById(R.id.btnOtaStop).setOnClickListener(v -> sendJsonCmd("{\"cmd\":\"OTA\",\"val\":0}"));
 
         setHeaderBleDot(Color.parseColor("#94A3B8"), "قطع");
     }

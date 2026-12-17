@@ -10,8 +10,8 @@ android {
         applicationId "com.ehsan.watertank"
         minSdk 24
         targetSdk 34
-        versionCode 5
-        versionName "V1.4"
+        versionCode 6
+        versionName "V1.5"
     }
 
     signingConfigs {

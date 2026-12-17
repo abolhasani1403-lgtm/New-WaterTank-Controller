@@ -57,11 +57,11 @@ jobs:
           arduino-cli config init --overwrite
           arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core update-index
-          arduino-cli core install esp32:esp32
+          arduino-cli core install esp32:esp32@3.0.7
 
       - name: Compile Bridge_ESP32 for OTA (.bin)
         run: |
-          arduino-cli compile --fqbn esp32:esp32:esp32c3 --export-binaries firmware/Bridge_ESP32
+          arduino-cli compile --fqbn esp32:esp32:esp32c3:PartitionScheme=min_spiffs --export-binaries firmware/Bridge_ESP32
           ls -la firmware/Bridge_ESP32/build/esp32.esp32.esp32c3/
           cp firmware/Bridge_ESP32/build/esp32.esp32.esp32c3/Bridge_ESP32.ino.bin Bridge_ESP32-V1.6.bin
 
